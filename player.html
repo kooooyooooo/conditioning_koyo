@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>選手用 - コンディショニング管理</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+</head>
+<body class="bg-gray-50">
+    <!-- ヘッダー -->
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-heartbeat text-blue-600 text-2xl"></i>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-800">選手用画面</h1>
+                        <p class="text-sm text-gray-500" id="playerName">読み込み中...</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="text-gray-600 hover:text-gray-800">
+                    <i class="fas fa-sign-out-alt text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-4 py-6 max-w-6xl">
+        <!-- タブナビゲーション -->
+        <div class="bg-white rounded-lg shadow-sm mb-6 overflow-hidden">
+            <div class="flex border-b">
+                <button onclick="switchTab('input')" id="inputTab" class="flex-1 px-6 py-4 font-semibold transition-colors border-b-2 border-blue-600 text-blue-600">
+                    <i class="fas fa-edit mr-2"></i>データ入力
+                </button>
+                <button onclick="switchTab('records')" id="recordsTab" class="flex-1 px-6 py-4 font-semibold text-gray-600 hover:text-gray-800 transition-colors border-b-2 border-transparent">
+                    <i class="fas fa-chart-line mr-2"></i>記録閲覧
+                </button>
+            </div>
+        </div>
+
+        <!-- データ入力タブ -->
+        <div id="inputContent" class="space-y-6">
+            <!-- 今日の記録カード -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">
+                        <i class="fas fa-calendar-day text-blue-600 mr-2"></i>
+                        今日のコンディション
+                    </h2>
+                    <div class="text-right">
+                        <p class="text-sm text-gray-500">記録日</p>
+                        <p class="text-lg font-semibold text-gray-800" id="todayDate"></p>
+                    </div>
+                </div>
+
+                <form id="conditionForm" class="space-y-6">
+                    <!-- 体重 -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-weight text-blue-600 mr-1"></i>体重 (kg)
+                        </label>
+                        <input type="number" step="0.1" id="weight" required 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-lg"
+                               placeholder="例: 75.5">
+                        <p class="mt-2 text-sm text-gray-500">目標体重: <span id="targetWeight" class="font-semibold">--</span> kg</p>
+                    </div>
+
+                    <!-- RPE -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-tachometer-alt text-orange-600 mr-1"></i>主観的疲労度 (RPE)
+                        </label>
+                        <div class="flex items-center space-x-4">
+                            <input type="range" min="0" max="10" step="1" id="rpe" value="5" 
+                                   class="flex-1 h-3 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                                   oninput="updateRPEDisplay()">
+                            <div class="w-20 text-center">
+                                <span id="rpeValue" class="text-3xl font-bold text-orange-600">5</span>
+                                <p class="text-xs text-gray-500">/ 10</p>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex justify-between text-xs text-gray-600">
+                            <span>0: 非常に楽</span>
+                            <span>5: 普通</span>
+                            <span>10: 非常にきつい</span>
+                        </div>
+                    </div>
+
+                    <!-- 睡眠時間 -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-moon text-indigo-600 mr-1"></i>睡眠時間 (時間)
+                        </label>
+                        <input type="number" step="0.5" id="sleepHours" required 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-lg"
+                               placeholder="例: 7.5">
+                    </div>
+
+                    <!-- 体調 -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-3">
+                            <i class="fas fa-smile text-green-600 mr-1"></i>体調
+                        </label>
+                        <div class="grid grid-cols-5 gap-2">
+                            <button type="button" onclick="setCondition(1)" data-condition="1" class="condition-btn py-4 border-2 rounded-lg hover:shadow-md transition-all">
+                                <i class="fas fa-frown text-3xl text-red-500"></i>
+                                <p class="text-xs mt-2 font-semibold">非常に悪い</p>
+                            </button>
+                            <button type="button" onclick="setCondition(2)" data-condition="2" class="condition-btn py-4 border-2 rounded-lg hover:shadow-md transition-all">
+                                <i class="fas fa-frown-open text-3xl text-orange-500"></i>
+                                <p class="text-xs mt-2 font-semibold">悪い</p>
+                            </button>
+                            <button type="button" onclick="setCondition(3)" data-condition="3" class="condition-btn py-4 border-2 border-blue-500 bg-blue-50 rounded-lg hover:shadow-md transition-all">
+                                <i class="fas fa-meh text-3xl text-yellow-500"></i>
+                                <p class="text-xs mt-2 font-semibold">普通</p>
+                            </button>
+                            <button type="button" onclick="setCondition(4)" data-condition="4" class="condition-btn py-4 border-2 rounded-lg hover:shadow-md transition-all">
+                                <i class="fas fa-smile text-3xl text-lime-500"></i>
+                                <p class="text-xs mt-2 font-semibold">良い</p>
+                            </button>
+                            <button type="button" onclick="setCondition(5)" data-condition="5" class="condition-btn py-4 border-2 rounded-lg hover:shadow-md transition-all">
+                                <i class="fas fa-grin-stars text-3xl text-green-500"></i>
+                                <p class="text-xs mt-2 font-semibold">非常に良い</p>
+                            </button>
+                        </div>
+                        <input type="hidden" id="condition" value="3" required>
+                    </div>
+
+                    <!-- 送信ボタン -->
+                    <button type="submit" class="w-full bg-blue-600 text-white py-4 rounded-lg font-bold text-lg hover:bg-blue-700 transition-colors shadow-lg">
+                        <i class="fas fa-save mr-2"></i>記録を保存
+                    </button>
+                </form>
+            </div>
+
+            <!-- 既存の記録表示 -->
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4" id="todayRecordInfo" style="display:none;">
+                <div class="flex items-start">
+                    <i class="fas fa-info-circle text-blue-600 text-xl mr-3 mt-1"></i>
+                    <div>
+                        <p class="font-semibold text-blue-900">本日の記録は既に登録されています</p>
+                        <p class="text-sm text-blue-800 mt-1">フォームから再度送信すると、記録が更新されます。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 記録閲覧タブ -->
+        <div id="recordsContent" class="space-y-6" style="display:none;">
+            <!-- サマリーカード -->
+            <div class="grid md:grid-cols-3 gap-4">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500 mb-1">最新体重</p>
+                            <p class="text-3xl font-bold text-gray-800" id="latestWeight">--</p>
+                        </div>
+                        <i class="fas fa-weight text-blue-600 text-3xl"></i>
+                    </div>
+                    <p class="text-sm mt-2 text-gray-600">
+                        目標との差: <span id="weightDiff" class="font-semibold">--</span> kg
+                    </p>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500 mb-1">平均睡眠時間</p>
+                            <p class="text-3xl font-bold text-gray-800" id="avgSleep">--</p>
+                        </div>
+                        <i class="fas fa-moon text-indigo-600 text-3xl"></i>
+                    </div>
+                    <p class="text-sm mt-2 text-gray-600">過去7日間</p>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500 mb-1">平均RPE</p>
+                            <p class="text-3xl font-bold text-gray-800" id="avgRPE">--</p>
+                        </div>
+                        <i class="fas fa-tachometer-alt text-orange-600 text-3xl"></i>
+                    </div>
+                    <p class="text-sm mt-2 text-gray-600">過去7日間</p>
+                </div>
+            </div>
+
+            <!-- グラフ -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-chart-line text-blue-600 mr-2"></i>体重推移
+                </h3>
+                <div style="height: 300px;">
+                    <canvas id="weightChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-chart-line text-orange-600 mr-2"></i>RPE・睡眠時間・体調
+                </h3>
+                <div style="height: 300px;">
+                    <canvas id="conditionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/player.js"></script>
+</body>
+</html>
