@@ -9,7 +9,7 @@ const SUPABASE_URL = 'https://nucqcbdkuejoinfnwdjz.supabase.co'; // 例: https:/
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51Y3FjYmRrdWVqb2luZm53ZGp6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE5ODQ3MzgsImV4cCI6MjA3NzU2MDczOH0.iiBkrwPk_AlsKPFtZNtVlLSp2h8yYduJaTh3fbWDeC0'; // 例: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 // Supabaseクライアントの初期化
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ================================================================
 // データベースヘルパー関数
@@ -20,7 +20,7 @@ const db = {
     players: {
         // 全選手取得
         async getAll() {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('players')
                 .select('*')
                 .order('number', { ascending: true });
@@ -31,7 +31,7 @@ const db = {
 
         // 選手詳細取得
         async getById(id) {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('players')
                 .select('*')
                 .eq('id', id)
@@ -43,7 +43,7 @@ const db = {
 
         // 選手情報更新
         async update(id, updates) {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('players')
                 .update(updates)
                 .eq('id', id)
@@ -59,7 +59,7 @@ const db = {
     conditionRecords: {
         // 全記録取得
         async getAll(limit = 1000) {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('condition_records')
                 .select('*')
                 .order('record_date', { ascending: false })
@@ -71,7 +71,7 @@ const db = {
 
         // 選手別記録取得
         async getByPlayerId(playerId) {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('condition_records')
                 .select('*')
                 .eq('player_id', playerId)
@@ -83,7 +83,7 @@ const db = {
 
         // 日付・選手で記録取得
         async getByPlayerIdAndDate(playerId, date) {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('condition_records')
                 .select('*')
                 .eq('player_id', playerId)
@@ -96,7 +96,7 @@ const db = {
 
         // 記録作成
         async create(record) {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('condition_records')
                 .insert([record])
                 .select()
@@ -108,7 +108,7 @@ const db = {
 
         // 記録更新
         async update(id, updates) {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('condition_records')
                 .update(updates)
                 .eq('id', id)
@@ -121,7 +121,7 @@ const db = {
 
         // 記録削除
         async delete(id) {
-            const { error } = await supabase
+            const { error } = await supabaseClient
                 .from('condition_records')
                 .delete()
                 .eq('id', id);
@@ -134,7 +134,7 @@ const db = {
     teamSettings: {
         // 全設定取得
         async getAll() {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('team_settings')
                 .select('*');
             
@@ -144,7 +144,7 @@ const db = {
 
         // キーで設定取得
         async getByKey(key) {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('team_settings')
                 .select('*')
                 .eq('setting_key', key)
@@ -156,7 +156,7 @@ const db = {
 
         // 設定作成
         async create(setting) {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('team_settings')
                 .insert([setting])
                 .select()
@@ -168,7 +168,7 @@ const db = {
 
         // 設定更新
         async update(id, updates) {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('team_settings')
                 .update(updates)
                 .eq('id', id)
@@ -181,7 +181,7 @@ const db = {
 
         // キーで設定更新または作成
         async upsert(key, value, description = '') {
-            const { data, error } = await supabase
+            const { data, error } = await supabaseClient
                 .from('team_settings')
                 .upsert([{
                     setting_key: key,
